@@ -7,7 +7,7 @@ Repositorio de trabajo realizado durante el periodo de practicas, centrado en la
 - [Descripcion](#descripcion)
 - [Tecnologias](#tecnologias)
 - [Instalacion y uso](#instalacion-y-uso)
-- [Capturas de pantalla y evidencias](#capturas-de-pantalla-y-evidencias)
+- [Capturas de pantalla y evidencias](#capturas-de-pantalla-y-evidencias)git
 - [Funcionalidades principales](#funcionalidades-principales)
 - [Arquitectura del proyecto](#arquitectura-del-proyecto)
 - [Aprendizajes clave](#aprendizajes-clave)
