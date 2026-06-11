@@ -1,0 +1,86 @@
+ /*
+  Pertenece al bloque MR = Guarda información técnica de reglas.
+  Representa una versión concreta e inmutable de un RuleSet.
+  Pendiente confirmar:
+    1) si tipo de datos CLOB esta permitido.
+    2) Si VALIDATION_STATUS debe contener valores exactos tipo: DRAFT/VALIDATED/PUBLISHED/RETIRED s.
+  */
+
+  CREATE TABLE MR_RULE_SET_VERSION (
+    RULE_SET_ID VARCHAR2(64 BYTE) CONSTRAINT MRV_NN_RULE_SET_ID NOT NULL,
+    VERSION NUMBER(10) CONSTRAINT MRV_NN_VERSION NOT NULL,
+    ALERT_TYPE_ID VARCHAR2(64 BYTE) CONSTRAINT MRV_NN_ALERT_TYPE_IDE NOT NULL,
+    ALERT_TYPE_VERSION VARCHAR2(64 BYTE),
+    DMN_MODEL_ID VARCHAR2(150 BYTE),
+    ARTIFACT_ID VARCHAR2(64 BYTE),
+    ARTIFACT_HASH VARCHAR2(128 BYTE),
+    PARAMETERS_JSON CLOB,
+    VALIDATION_STATUS VARCHAR2(20 BYTE) CONSTRAINT MRV_NN_VAL_STATUS NOT NULL,
+    VALID_FROM TIMESTAMP(6),
+    VALID_TO TIMESTAMP(6),
+    PUBLISHED_AT TIMESTAMP(6),
+    PUBLISHED_BY VARCHAR2(100 BYTE),
+    CHANGE_REASON VARCHAR2(1000 BYTE)
+  )
+  TABLESPACE &DATA_TABLESPACE
+  LOGGING
+  NOPARALLEL;
+
+  COMMENT ON TABLE &OWN_USER..MR_RULE_SET_VERSION IS 'Versiones inmutables de un RuleSet ejecutable del motor de reglas (Alias: MRV)';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.RULE_SET_ID IS 'Identificador tecnico del RuleSet al que pertenece la version';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.VERSION IS 'Numero de version tecnica del RuleSet';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.ALERT_TYPE_ID IS 'Identificador externo del tipo de alerta proveniente del CORE de Alertas';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.ALERT_TYPE_VERSION IS 'Version externa del tipo de alerta recibida del CORE si aplica';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.DMN_MODEL_ID IS 'Identificador del DMN asociado a esta version de reglas';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.ARTIFACT_ID IS 'Identificador del artefacto tecnico ejecutable asociado a esta version';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.ARTIFACT_HASH IS 'Hash del artefacto asociado para trazabilidad e integridad';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.PARAMETERS_JSON IS 'Parametros de configuracion de reglas en formato JSON';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.VALIDATION_STATUS IS 'Estado de validacion o publicacion de la version de reglas';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.VALID_FROM IS 'Fecha y hora desde que la version es vigente';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.VALID_TO IS 'Fecha y hora hasta que la version puede considerarse vigente';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.PUBLISHED_AT IS 'Fecha y hora de publicacion de la version de reglas';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.PUBLISHED_BY IS 'Usuario o rol del sistema que publico la version de reglas';
+  COMMENT ON COLUMN &OWN_USER..MR_RULE_SET_VERSION.CHANGE_REASON IS 'Motivo funcional o tecnico del cambio de version';
+
+  --indice compuesto para facilitar la busqueda con los identificadores externos
+  CREATE INDEX MRV_IDX_ALERT_TYPE ON MR_RULE_SET_VERSION
+  (ALERT_TYPE_ID, ALERT_TYPE_VERSION)
+  LOGGING
+  TABLESPACE &IDX_TABLESPACE
+  NOPARALLEL;
+
+  CREATE INDEX MRV_IDX_ARTIFACT ON MR_RULE_SET_VERSION
+  (ARTIFACT_ID)
+  LOGGING
+  TABLESPACE &IDX_TABLESPACE
+  NOPARALLEL;
+
+  CREATE INDEX MRV_IDX_STATUS ON MR_RULE_SET_VERSION
+  (VALIDATION_STATUS)
+  LOGGING
+  TABLESPACE &IDX_TABLESPACE
+  NOPARALLEL;
+
+  -- Identificador para PK compuesta por RULE_SET_ID y VERSION
+  CREATE UNIQUE INDEX MRV_IDX_PK ON MR_RULE_SET_VERSION
+  (RULE_SET_ID, VERSION)
+  LOGGING
+  TABLESPACE &IDX_TABLESPACE
+  NOPARALLEL;
+  -- PK
+  ALTER TABLE &OWN_USER..MR_RULE_SET_VERSION ADD (
+    CONSTRAINT MRV_PK
+    PRIMARY KEY
+    (RULE_SET_ID, VERSION)
+    USING INDEX MRV_IDX_PK
+    ENABLE VALIDATE);
+
+  --confirmar valores
+  ALTER TABLE &OWN_USER..MR_RULE_SET_VERSION ADD (
+    CONSTRAINT MRV_CK_VAL_STATUS
+    CHECK (VALIDATION_STATUS IN ('DRAFT', 'VALIDATED', 'PUBLISHED', 'RETIRED', 'ERROR'))
+    ENABLE VALIDATE);
+
+  GRANT DELETE, INSERT, SELECT, UPDATE ON MR_RULE_SET_VERSION TO &APP_ROLE;
+
+

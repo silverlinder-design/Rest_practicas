@@ -1,0 +1,18 @@
+CREATE TABLE ERROR_AVISAS
+(
+    ID_AUTORIZACION NUMBER(38) NOT NULL,
+    TOPIC VARCHAR2(512) NOT NULL,
+    FECHA_ENVIO TIMESTAMP NOT NULL,
+    ERROR CLOB NOT NULL
+)
+TABLESPACE &DATA_TABLESPACE
+LOGGING
+NOPARALLEL;
+
+COMMENT ON TABLE &OWN_USER..ERROR_AVISAS IS 'Tabla que almacena los mensajes de error producidos en el microservicio autoriza-gestion-autorizacion al enviarse una notificación a AVISAS';
+COMMENT ON COLUMN &OWN_USER..ERROR_AVISAS.ID_AUTORIZACION IS 'Identificador de la autorización asociada al error';
+COMMENT ON COLUMN &OWN_USER..ERROR_AVISAS.TOPIC IS 'Topic del mensaje que se envía a AVISAS';
+COMMENT ON COLUMN &OWN_USER..ERROR_AVISAS.FECHA_ENVIO IS 'Fecha de envío del mensaje a AVISAS';
+COMMENT ON COLUMN &OWN_USER..ERROR_AVISAS.ERROR IS 'Error en el envío al sistema de AVISAS';
+
+GRANT DELETE, INSERT, SELECT, UPDATE ON ERROR_AVISAS TO &APP_ROLE;

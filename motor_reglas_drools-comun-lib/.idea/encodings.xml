@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-apiclient/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-apiclient/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-application/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-application/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-boot/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-boot/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-domain/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-domain/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-drools/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-drools/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-rest/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/motor_reglas_drools-api-ms-rest/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/motor_reglas_drools-api-ms/src/main/resources" charset="UTF-8" />
+  </component>
+</project>

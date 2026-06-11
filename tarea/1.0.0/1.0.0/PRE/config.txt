@@ -1,0 +1,8 @@
+-- set tablespaces and datafiles
+define DATA_TABLESPACE = DATA_AUTORIZACION
+define IDX_TABLESPACE = IDX_AUTORIZACION
+
+-- set users and roles
+define OWN_USER = OWN_AUTORIZACION
+define APP_USER = APP_AUTORIZACION
+define APP_ROLE = ROL_APP_AUTORIZACION

@@ -1,0 +1,313 @@
+Preparar la base de datos propia del motor de reglas para que pueda evaluar alertas,
+guardar auditoría, controlar duplicados y versionar reglas
+
+scripts:
+CAL_* = lo que pasó al evaluar.
+MR_* = con qué reglas/versiones se evaluó.
+Runtime de evaluación (CAL_*): registrar evaluaciones, trazas, idempotencia, errores y métricas funcionales.
+Gobierno técnico de reglas (MR_*): versionar reglas ejecutables, artefactos, parámetros, validaciones, publicaciones y auditoría de cambios.
+
+
+Entregar la carpeta scripts :
+- para crear el modelo inicial de base de datos del Motor de Reglas / CAL,
+- siguiendo normativa SAS/OCA.
+
+Entrega inicial de la carpeta scripts conforme a la estructura SAS/OCA usada como referencia: versionado 1.0.0,
+carpeta PRE,
+separacion 01_ddl y 02_dml,
+script lanzador version_1.0.0.sql y marcha atras undo_version_1.0.0.sql.
+
+Ajustes previos al despliegue
+Revisar scripts/1.0.0/PRE/config.txt antes de ejecutar:
+
+DATA_TABLESPACE
+IDX_TABLESPACE
+OWN_USER
+APP_USER
+APP_ROLE
+
+/***************************** DOCUMENTACIÓN ********************************/
+scripts (TAREA)
+└── crea la BD inicial
+    ├── CAL_* = evaluar, auditar, idempotencia, trazas
+    └── MR_* = reglas, versiones, artefactos, binding
+
+REST
+└── recibe HechoEvaluableAlerta
+
+Application
+└── EvaluarHechoAlertaUseCase
+
+Domain
+├── HechoEvaluableAlerta
+├── EvidenciaFHIR
+├── EvaluacionAlerta
+└── RuleSetSnapshot
+
+Ports
+├── AlertRuleEngine
+├── RuleSetProvider
+├── EvaluationAuditRepository
+└── IdempotencyRepository
+
+Adapters
+├── DroolsAlertRuleEngine
+├── JpaEvaluationAuditRepository
+├── JpaRuleSetProvider
+└── JpaIdempotencyRepository
+-----------------------------------------------------------------------------
+FUNCIONALIDADES tras la implementación:
+
+nuevo contrato de entrada/salida todavía pendiente de OTI;
+persistencia propia de reglas/configuración/evaluaciones/auditoría;
+versionado estricto de reglas;
+trazabilidad end-to-end por correlationId, hechoId, evaluacionId;
+separación entre catálogo/configuración de reglas y ejecución de reglas;
+adaptación del uso actual de DMN estático empaquetado en el WAR hacia reglas versionadas y gobernadas;
+integración contractual con componentes del CORE de Alertas: Catálogo, Homogeneización/Constitución, Gestor de Alertas, Estado por usuario y Entrega/BFF.
+
+----------------------------------------
+1. Objetivo:
+Evolucionar motor_reglas_drools-api-ms como evaluador CAL.
+
+2. Input:
+HechoEvaluableAlerta + EvidenciaFHIR[].
+
+3. Output:
+EvaluacionAlerta con resultado CREAR/ACTUALIZAR/CERRAR/SIN_CAMBIOS/NO_ALERTA.
+
+4. Responsabilidad propia:
+Evaluar reglas, resolver RuleSetVersion, auditar, controlar idempotencia.
+
+5. Responsabilidad externa:
+Catálogo CORE CCA, gestión de alertas GEV, estado usuario EAP, UI/BFF.
+
+6. Persistencia:
+CAL_* para runtime, MR_* para reglas/configuración técnica.
+
+7. Reglas:
+DMN empaquetado inicialmente; RuleSetVersion desde el inicio.
+
+8. Pendientes:
+Contrato OTI, seguridad, Audita, retención FHIR, async.
+
+9. Entregable real:
+Carpeta scripts 1.0.0/PRE.
+
+10. Riesgos:
+Duplicados, mezclar responsabilidades, guardar FHIR completo, endpoint aún indefinido.
+
+------------------------
+                         HITO 1 — Base CAL mínima
+
+Crear modelo dominio CAL.
+
+Crear endpoint REST.
+
+Crear caso de uso EvaluarHechoAlertaUseCase.
+
+Crear DMN inicial de alertas aunque sea dummy/placeholder.
+
+Auditar request/response/hash.
+
+Implementar idempotencia.
+
+Crear estructura mínima MR_* para versionado técnico de reglas y binding con identificadores funcionales externos.
+
+Entregables:
+
+endpoint funcional;
+
+pruebas unitarias;
+
+pruebas de contrato;
+
+tablas CAL_EVALUATION, CAL_IDEMPOTENCY y estructura mínima MR_*.
+
+---------------------------
+                Recomendaciones concretas de diseño
+
+Definir este micro como proveedor del rol CAL para el CORE de Alertas: evalúa reglas y no gestiona ciclo de vida final de alertas.
+
+Introducir BD propia: gestión con DBA.
+
+Hacer toda evaluación auditable: entrada/hash, reglas/versiones, salida/hash, duración y errores. Audita debe integrarse como adaptador/sidecar transversal y no reemplaza la persistencia propia CAL_* / MR_* del motor.
+
+Versionar reglas de forma inmutable: nunca editar una versión publicada.
+
+Empezar simple con DMN empaquetado + parámetros BD: evita sobrediseño mientras las reglas no están maduras.
+
+Preparar el modelo para DMN dinámico: RuleSet, RuleSetVersion, RuleArtifact desde el inicio, aunque al principio el artefacto apunte a classpath.
+
+Usar idempotencia fuerte: hechoId + tipoAlertaId + hash canónico.
+
+No logar FHIR completo: usar trazas y auditoría controlada.
+
+Esperar contrato de endpoint de OTI: confirmar contrato antes de implementar en profundidad.
+
+Diseñar para REST y evento: aunque el primer endpoint sea REST, el core debe poder ejecutarse desde consumidor asíncrono con la misma lógica, idempotencia y auditoría.
+
+Diferenciar el perímetro del motor del CORE de Alertas: CCA/GEV/EAP/BFF/CHA/INT son componentes externos del CORE; Audita, MACO, estructura y observabilidad son adaptadores/librerías/sidecars alrededor del motor.
+
+Separar explícitamente MVP y diseño objetivo: para MVP basta evolucionar el micro actual, pero el diseño objetivo ya contempla un micro propio de configuración de reglas del motor separado del runtime.
+
+
+
+
+
+
+/**************************** IMPLEMENTACIÓN ************************************/
+
+1) Leer documentación, centrado en Base de Datos, Hitos y Recomendaciones.
+2) Crear estructura de carpetas/archivos similar al ejemplo 1.0.0
+3)
+orden para crear la base de datos:
+1. Secuencias
+2. Tablas padre MR
+3. Tablas de runtime CAL
+4. Tablas hijas
+5. Foreign keys
+6. Índices
+7. Grants
+8. Undo
+
+Ejemplo:
+ MR_RULE_SET
+     ↓
+ MR_RULE_SET_VERSION
+     ↓
+ CAL_EVALUATION
+     ↓
+ CAL_EVALUATION_EVIDENCE
+
+
+/*----------- CONFIGURACIONES -----------------------*/
+Las tablas se crean directamente sin comprobar si existen, ya que usaremos undo de marcha atrás para deshacer.
+
+Uso de PROMPT para informar o testear de que se está ejecutando un script.
+Ejemplo al crear una tabla: PROMPT Creando tabla MR_RULE_ARTIFACT
+
+Uso de COMMENT para documentar la base de datos, explicando responsabilidad.
+
+Añadimos nombres a los valores obligatorios para ayudar ser revisable y mantenible.
+Ejemplo: CREATED_AT TIMESTAMP(6) DEFAULT SYSTIMESTAMP CONSTRAINT MRA_NN_CREATED_AT NOT NULL
+    MRA_NN_CREATED_AT -> MRA alias de la tabla, NN not null, nombre de tabla
+
+Usamos variables SQL plus en config.txt para definir nombres de tablas, indices, usuarios, rol.
+&&VARIABLE -> ysamos && para definir y reutilizar el valor durante la sesión.
+
+Uso de redo logs:
+LOGGIN diario técnico sobre las tablas que contienen información trazabilidad,                                                                auditoría
+                                                                            idempotencia,
+                                                                            explicabilidad de reglas,
+                                                                            control de versiones,
+                                                                            recuperación ante fallo:
+                                                  CAL_EVALUATION
+                                                  CAL_IDEMPOTENCY
+                                                  CAL_RULE_EXECUTION_TRACE
+                                                  MR_RULE_SET_VERSION
+                                                  MR_RULE_AUDIT_LOG
+NOPARALLEL en transacciones CAL_EVALUATION
+                            CAL_IDEMPOTENCY
+                            MR_RULE_SET
+                            MR_RULE_SET_VERSION
+/*--------ESTRUCTURA--------*/
+scripts/
+└── 1.0.0/
+    └── PRE/
+        └── 01_ddl/
+            ├── 01_sequences/
+            ├── 02_tables/
+                ├── 001_mr_rule_artifact.sql
+                ├── 002_mr_rule_set.sql
+                ├── 003_mr_rule_set_version.sql
+                ├── 004_cal_evaluation.sql
+                ├── 005_cal_evaluation_evidence.sql
+                ├── 006_cal_rule_execution_trace.sql
+                ├── 007_cal_idempotency.sql
+                ├── 008_mr_rule_validation.sql
+                ├── 009_mr_rule_audit_log.sql
+                ├── 010_mr_alert_type_rule_binding.sql
+                └── drop_tables.undo
+            ├── 03_fks/
+                ├── 001_mr_rule_set_version_fks.sql
+                ├── 002_cal_evaluation_fks.sql
+                ├── 003_cal_evaluation_evidence_fks.sql
+                ├── 004_cal_rule_execution_trace_fks.sql
+                ├── 005_cal_idempotency_fks.sql
+                ├── 006_mr_rule_validation_fks.sql
+                ├── 007_mr_alert_type_rule_binding_fks.sql
+                └── drop_fks.undo
+            ├── 04_functions/
+            └── 05_triggers/
+
+/*-------------PATRON PARA CREAR TABLA-----*/
+1. CREATE TABLE
+2. COMMENT ON TABLE
+3. COMMENT ON COLUMN de cada columna
+4. CREATE UNIQUE INDEX para la PK
+5. ALTER TABLE ADD CONSTRAINT PK USING INDEX
+6. CREATE índices adicionales si hacen falta
+7. GRANT al rol de aplicación
+
+
+
+
+SQL 01_sequences.sql
+PROMPT No se crean secuencias en la version 1.0.0
+PROMPT Los identificadores tecnicos se generan desde la aplicacion/contrato como VARCHAR2.
+
+Aquí dejamos constancia de que no hemos olvidado las secuencias, sino que la decisión técnica es no usarlas.
+Los IDs no son NUMBER.
+Son VARCHAR2.
+Probablemente serán UUIDs o IDs externos.
+EVALUATION_ID, ARTIFACT_ID, TRACE_ID, AUDIT_ID
+
+SQL drop_sequences.undo
+PROMPT No existen secuencias especificas que eliminar en la version 1.0.0
+
+SQL 001_mr_rule_artifact.sql
+Sirve para guardar o referenciar el artefacto ejecutable de una regla.
+DMN_XML, DECISION_TABLE, JSON_RULES, FEEL_EXPRESSION, CLASSPATH_DMN
+
+tablas:
+
+CAL_EVALUATION -> cabecera evaluación
+CAL_EVALUATION_EVIDENCE -> evidencias
+CAL_RULE_EXECUTION_TRACE -> trazas reglas
+CAL_IDEMPOTENCY -> duplicados
+MR_RULE_SET -> reglas
+MR_RULE_SET_VERSION -> versiones
+MR_RULE_ARTIFACT -> artefactos
+MR_RULE_VALIDATION -> validaciones
+MR_RULE_AUDIT_LOG -> auditoría cambios
+MR_ALERT_TYPE_RULE_BINDING -> binding con CORE
+
+tipos de datos Oracle:
+| Tipo                | Para qué sirve                               |
+| ------------------- | -------------------------------------------- |
+| `VARCHAR2(64 CHAR)` | Texto corto. IDs, códigos, estados.          |
+| `NUMBER(10)`        | Número entero. Versiones, orden.             |
+| `NUMBER(12)`        | Número más grande. Duración en milisegundos. |
+| `TIMESTAMP(6)`      | Fecha y hora con precisión.                  |
+| `CLOB`              | Texto largo. JSON, snapshots, mensajes.      |
+| `CHAR(1 CHAR)`      | Un carácter fijo, por ejemplo `S`/`N`.       |
+
+
+4) Validar dependencias
+
+MR_RULE_ARTIFACT
+        ↓
+MR_RULE_SET
+        ↓
+MR_RULE_SET_VERSION
+        ↓
+MR_ALERT_TYPE_RULE_BINDING
+
+MR_RULE_SET_VERSION
+        ↓
+CAL_EVALUATION
+        ↓
+CAL_EVALUATION_EVIDENCE
+CAL_RULE_EXECUTION_TRACE
+CAL_IDEMPOTENCY

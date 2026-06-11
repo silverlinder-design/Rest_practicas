@@ -1,0 +1,8 @@
+-- set tablespaces and datafiles
+define DATA_TABLESPACE = DATA_MOTOR_REGLAS
+define IDX_TABLESPACE = IDX_MOTOR_REGLAS
+
+-- set users and roles
+define OWN_USER = OWN_DEMRMSC
+define APP_USER = OWN_DEMRMSC
+define APP_ROLE = OWN_DEMRMSC

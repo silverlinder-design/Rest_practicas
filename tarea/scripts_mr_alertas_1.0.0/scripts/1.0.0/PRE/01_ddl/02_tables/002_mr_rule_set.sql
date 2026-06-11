@@ -1,0 +1,65 @@
+
+
+  /*
+  Pertenece al bloque MR = Guarda información técnica de reglas.
+  Representa un conjunto de reglas ejecutables que el motor utilizará para evaluar un tipo de alerta externo.
+  */
+
+CREATE TABLE MR_RULE_SET(
+    RULE_SET_ID VARCHAR2(64 BYTE) CONSTRAINT MRS_NN_RULE_SET_ID NOT NULL,
+    ALERT_TYPE_ID VARCHAR2(64 BYTE) CONSTRAINT MRS_NN_ALERT_TYPE_ID NOT NULL,
+    NAME VARCHAR2(150 BYTE) CONSTRAINT MRS_NN_NAME NOT NULL,
+    DESCRIPTION VARCHAR2(1000 BYTE),
+    STATUS VARCHAR2(20 BYTE) CONSTRAINT MRS_NN_STATUS NOT NULL,
+    CREATED_AT TIMESTAMP(6),
+    CREATED_BY VARCHAR2(100 BYTE),
+    UPDATED_AT TIMESTAMP(6)
+    UPDATED_BY VARCHAR2(100 BYTE)
+)
+TABLESPACE &DATA_TABLESPACE
+LOGGING
+NOPARALLEL;
+
+COMMENT ON TABLE &OWN_USER..MR_RULE_SET IS 'Conjunto tecnico o funcional de reglas ejecutables asociado a un tipo de alerta externa del CORE (Alias: MRS)';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.RULE_SET_ID IS 'Identificador tecnico unico del RuleSet dentro de motor de reglas';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.ALERT_TYPE_ID IS 'Identificador externo del tipo de alerta recibido por el CORE';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.NAME IS 'Nombre tecnico o funcional del conjunto de reglas';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.DESCRIPTION IS 'Descripcion tecnica o funcional del conjunto de reglas';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.STATUS IS 'Estado del RuleSet que pueden ser: DRAFT, VALIDATED, PUBLISHED o RETIRED';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.CREATED_AT IS 'Fecha y hora del registro creado';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.CREATED_BY IS 'Usuario o rol del sistema que ha creado el registro';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.UPDATED_AT IS 'Fecha y hora de modificacion del registro';
+COMMENT ON COLUMN &OWN_USER..MR_RULE_SET.UPDATED_BY IS 'Usuario o rol del sistema que realiza la modificacion';
+
+CREATE UNIQUE INDEX MRS_IDX_PK_ID ON MR_RULE_SET (RULE_SET_ID)
+LOGGING
+TABLESPACE &IDX_TABLESPACE
+NOPARALLEL;
+
+--Indice para buscar RuleSet por tipo de alerta
+CREATE INDEX MRS_IDX_ALERT_TYPE ON MR_RULE_SET (ALERT_TYPE_ID)
+LOGGING
+TABLESPACE &IDX_TABLESPACE
+NOPARALLEL;
+
+--Indice para buscar RuleSet por estado
+CREATE INDEX MRS_IDX_STATUS ON MR_RULE_SET (STATUS)
+LOGGING
+TABLESPACE &IDX_TABLESPACE
+NOPARALLEL;
+
+ALTER TABLE &OWN_USER..MR_RULE_SET ADD (
+    CONSTRAINT MRS_PK PRIMARY KEY (RULE_SET_ID)
+    USING INDEX MRS_IDX_PK_ID
+    ENABLE VALIDATE
+);
+
+ALTER TABLE $OWN_USER..MR_RULE_SET ADD (
+    CONSTRAINT MRS_CK_STATUS
+    CHECK (STATUS IN ('DRAFT', 'VALIDATED', 'PUBLISHED', 'RETIRED'))
+    ENABLE VALIDATE
+);
+
+GRANT DELETE, INSERT, SELECT. UPDATE ON MR_RULE_SET TO &APP_ROLE;
+
+

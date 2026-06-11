@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="motor_reglas_drools-api-ms-boot" />
+        <module name="motor_reglas_drools-api-ms-rest" />
+        <module name="motor_reglas_drools-api-ms-apiclient" />
+        <module name="motor_reglas_drools-api-ms-application" />
+        <module name="motor_reglas_drools-api-ms-drools" />
+        <module name="motor_reglas_drools-api-ms-domain" />
+      </profile>
+    </annotationProcessing>
+  </component>
+</project>
